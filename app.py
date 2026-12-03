@@ -33,10 +33,39 @@ def feature_a_predict_cost(model, user_df):
     print(f" - 권장 월간 의료비 적립액: ${monthly_usd:,.2f} / 월")
     print("=" * 55)
 
+# [기능 B] 건강 습관 개선 시 의료비 절감 시뮬레이션
+def feature_b_simulate_savings(model, user_df):
+    current_usd = model.predict(user_df)[0]
+    improved_df = user_df.copy()
+    changes = []
+    if improved_df.loc[0, "smoker"] == "yes":
+        improved_df.loc[0, "smoker"] = "no"
+        changes.append("금연 성공")
+    if improved_df.loc[0, "bmi"] > 23.0:
+        improved_df.loc[0, "bmi"] = 22.5
+        changes.append("정상 BMI(22.5) 달성")
+
+    print("\n" + "=" * 55)
+    print(" [기능 B] 건강 생활습관 개선 시 의료비 절감 시뮬레이션")
+    print("=" * 55)
+    if not changes:
+        print(" 현재 이미 비흡연자이며 적정 BMI(23.0 이하)를 유지하고 있습니다!")
+        print(f" 유지 시 예상 연간 의료비: ${current_usd:,.2f}")
+    else:
+        improved_usd = model.predict(improved_df)[0]
+        saved_usd = max(0.0, current_usd - improved_usd)
+        saved_pct = (saved_usd / current_usd) * 100 if current_usd > 0 else 0
+        print(f" - 시뮬레이션 조건: {', '.join(changes)}")
+        print(f" - 현재 예상 연간 의료비  : ${current_usd:,.2f}")
+        print(f" - 개선 후 예상 연간 의료비: ${improved_usd:,.2f}")
+        print(f" -> 연간 예상 절감액: ${saved_usd:,.2f} ({saved_pct:.1f}% 절감)")
+    print("=" * 55)
+
 def main():
     model = load_model()
     user_df = get_user_profile()
     feature_a_predict_cost(model, user_df)
+    feature_b_simulate_savings(model, user_df)
 
 if __name__ == "__main__":
     main()
